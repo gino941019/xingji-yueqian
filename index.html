@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星際躍遷猜猜樂</title>
+<meta name="claude:search" content="崩壞：星穹鐵道的猜角色小遊戲（Wordle 類）。輸入角色名稱，依命途、屬性、星級、性別、體型、派系六項線索的綠、黃、灰回饋推理出神秘乘客。有每日挑戰、無限模式、角色圖鑑。靛藍夜空與紅色列車的畫面。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=WDXL+Lubrifont+TC&display=swap">
+<style>
+/* 靛藍夜空＋列車紅；狀態色只用在比對格。夜景主題，兩種系統主題共用同一配色 */
+:root{color-scheme:light;--night:#25225c;--deep:#191744;--paper:#f3f2fb;--card:#fff;--ink:#1d1a45;--soft:#5b5884;--line:#d5d3ea;--red:#e8384f;--sky:#b9b6f0;--hit:#14794f;--part:#f2bf3a;--miss:#dddbec}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,.d{font-family:"WDXL Lubrifont TC","Noto Sans TC",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:0 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid #6f8cff;outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding-inline:16px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.calm *{animation:none!important;transition:none!important}
+</style></head><body>
+
+<style>
+header{position:relative;color:#fff;overflow:hidden;background:var(--night)}
+header .w{position:relative;z-index:1}
+nav{display:flex;align-items:center;gap:8px;padding-block:14px}nav b.d{margin-right:auto;white-space:nowrap;font-size:26px}
+nav button{background:var(--night);border-color:#6a66b4;padding:0 14px}nav button:hover:not(:disabled){border-color:#fff}
+.hero{padding:20px 0 250px}.hero h1{font-size:clamp(38px,6.4vw,64px)}.hero p{margin:12px 0 0;color:#dcdaf8;}
+#sky{position:absolute;inset:auto 0 0;width:100%;height:100%}
+#sky .tw{animation:tw 3.5s infinite alternate}#sky .t2{animation-delay:1.6s}@keyframes tw{to{opacity:.25}}
+#train{transform-origin:760px 1560px;animation:ride 9s ease-out}@keyframes ride{from{transform:rotate(-26deg)}}
+@media(max-width:640px){.hero{padding:8px 0 215px}#sky{height:225px}nav b.d{font-size:19px}nav button{padding:0 8px}}
+</style>
+<header>
+<svg id="sky" viewBox="0 0 1200 420" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"></svg>
+<div class="w">
+<nav><b class="d">星際躍遷猜猜樂</b><button id="bDex">圖鑑</button><button id="bHow">玩法</button><button id="bSet">設定</button></nav>
+<div class="hero"><h1>今晚的神秘乘客，<br>是哪一位？</h1><p>查看命途、屬性、星級、性別、體型與派系，在列車到站前認出他。</p></div>
+</div></header>
+
+<style>
+main{background:var(--paper);padding:22px 0 40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.bar #quit{margin-left:auto}
+.seg{display:flex;background:#dfddf1;border-radius:10px;padding:3px}.seg button{border:0;background:none}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.find{position:relative;margin:16px 0 6px}
+#q{width:100%;height:58px;border:2px solid var(--ink);border-radius:10px;background:#fff;padding:0 16px;font-size:18px}#q:disabled{background:#e8e7f3;border-color:var(--line)}
+#sug{position:absolute;z-index:5;inset:64px 0 auto;background:#fff;border:2px solid var(--ink);border-radius:10px;list-style:none;margin:0;padding:4px;max-height:380px;overflow:auto;box-shadow:0 14px 30px #1d1a4540}
+#sug li{padding:10px 12px;min-height:44px;border-radius:6px;cursor:pointer}#sug [aria-selected=true]{background:var(--ink);color:#fff}
+.info{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;font-size:14px;color:var(--soft);min-height:24px}
+.key{display:flex;flex-wrap:wrap;gap:14px}.key i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;font-style:normal;font-size:13px;margin-right:5px}
+.hit{background:var(--hit);color:#fff}.part{background:var(--part);color:#2d2100}.miss{background:var(--miss);color:#454168}
+#msg{color:#b3122a;font-weight:700}
+</style>
+<main><div class="w">
+<div class="bar">
+<div class="seg" role="group" aria-label="遊戲模式"><button id="mD">每日挑戰</button><button id="mI">無限模式</button></div>
+<select id="diff" aria-label="難度"><option value="8">標準・8 次</option><option value="5">困難・5 次</option></select>
+<select id="pool" aria-label="題庫範圍"><option value="all">全部角色</option><option value="5s">只限五星</option><option value="old">1.0–2.7 登場</option><option value="new">3.0 之後登場</option></select>
+<button id="quit">放棄</button></div>
+<div class="find"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="sug" aria-label="搜尋角色" autocomplete="off" placeholder="輸入角色名，也可用暱稱、拼音、簡體或英文"><ul id="sug" role="listbox" hidden></ul></div>
+<div class="info"><div class="key"><span><i class="hit">✓</i>完全符合</span><span><i class="part">≈</i>部分符合</span><span><i class="miss">×</i>不符合</span></div><span id="left"></span></div>
+<div id="msg" role="status"></div>
+
+<style>
+#res{background:var(--ink);color:#fff;border-radius:12px;padding:22px;margin:14px 0}#res h2{font-size:36px}#res p{margin:6px 0 14px}
+#res .bar button:not(.go){background:none;border-color:#8a86cc}#why{margin:16px 0 0;padding:14px 0 0;border-top:1px solid #56529a;list-style:none}#why li{display:flex;gap:12px;align-items:center;padding:4px 0;font-size:15px}#why b{flex:0 0 8em}#why em{flex:0 0 5.5em;text-align:right;font-style:normal}#why span{flex:1;height:10px;background:#37337a;border-radius:5px;overflow:hidden}#why s{display:block;height:100%;background:var(--red)}
+.row{display:grid;grid-template-columns:1.35fr repeat(4,.8fr) 1fr 1.7fr;gap:6px;margin-top:6px}
+.row>*{border-radius:7px;padding:9px 8px;min-height:62px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-weight:700;line-height:1.35;position:relative}
+.head>*{min-height:0;padding:12px 0 0;font-size:14px;font-weight:500;color:var(--soft)}
+.who{background:var(--card);border:1.5px solid var(--line)}
+.cell small{display:none}.cell i{position:absolute;right:6px;top:3px;font-style:normal;font-size:13px}
+.goal>*{background:var(--night);color:#fff}.goal .who{border-color:var(--red);background:var(--red)}.goal .un{color:#8f8bd6}
+.new .cell{animation:fl .45s both;animation-delay:calc(var(--n)*90ms)}@keyframes fl{from{transform:rotateX(90deg);opacity:0}}
+.edge .hit{box-shadow:inset 0 0 0 3px #06331f}.edge .part{box-shadow:inset 0 0 0 3px #7a5600;outline:0}.edge .miss{box-shadow:inset 0 0 0 1px #8f8bb0}
+@media(max-width:760px){.head{display:none}.row{grid-template-columns:repeat(4,1fr);margin-top:12px;gap:4px}.row .who{grid-column:1/-1;min-height:40px;padding:6px}.row .cell{min-height:64px;padding:16px 4px 6px;font-size:15px}.cell small{display:block;position:absolute;top:3px;left:7px;font-size:13px;font-weight:400;opacity:.85}.row .cell:nth-child(6){grid-column:span 2}.row .cell:nth-child(7){grid-column:span 2}}
+</style>
+<section id="res" hidden></section>
+<div id="board" role="log" aria-label="猜測結果"></div>
+</div></main>
+
+<style>
+footer{color:#cfcdf2;font-size:14px;padding:24px 0 40px}footer a{color:#fff}footer p{margin:4px 0}
+dialog{border:0;border-radius:14px;padding:22px;width:min(900px,calc(100vw - 24px));max-height:88vh;color:var(--ink);background:var(--paper)}dialog::backdrop{background:#100e30cc}
+dialog h2{font-size:32px;margin-bottom:12px}dialog form{float:right}dialog li{margin:6px 0}#dSet label{display:flex;gap:12px;align-items:center;min-height:48px}#dSet input{width:22px;height:22px;accent-color:var(--red)}
+.fil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.fil>*{flex:1 1 130px;height:44px;border:1.5px solid var(--line);border-radius:8px;background:#fff;padding:0 10px}
+#dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+#dl button{height:auto;text-align:left;padding:10px 12px;line-height:1.5}#dl b{display:block;font-size:17px}#dl span{font-size:14px;color:var(--soft)}
+#st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;text-align:center}#st b{display:block;font-size:30px}
+</style>
+<footer><div class="w">
+<p>角色資料：<a href="https://wiki.biligame.com/sr/%E8%A7%92%E8%89%B2%E5%9B%BE%E9%89%B4">崩壞：星穹鐵道 BWIKI</a>（<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>，已轉為繁體並整理），收錄至 4.7 版共 <span id="n"></span> 位。玩法參考<a href="https://kailunz.github.io/mayiba/">芙一把</a>。</p>
+<p>非官方、非商業的同人遊戲。《崩壞：星穹鐵道》相關權利屬原權利人所有。</p></div></footer>
+
+<dialog id="dHow"><form method="dialog"><button>關閉</button></form><h2>玩法</h2><ul>
+<li>輸入並選擇一位角色送出，標準有 8 次機會，困難有 5 次，猜中本人就獲勝。</li>
+<li><b>命途、屬性、星級</b>：只有符合或不符合。</li>
+<li><b>性別</b>：開拓者同時算男與女，和單一性別比對時是「部分符合」。</li>
+<li><b>體型</b>：成男、成女、男青年、女青年、少年、少女、幼女，另有開拓者專屬的「星」。同年齡層但不同性別（例如成男與成女）是「部分符合」。</li>
+<li><b>派系</b>：合併 wiki 的陣營與派系，一個角色可以有多個。全部相同是綠色，有交集是黃色。</li>
+<li>最上方的「神秘乘客」會自動填入已確認的線索。</li>
+<li>同一角色的不同命途或形態是不同答案。「姬子」與「姬子•啟行」、「長夜月」與「昔漣」六項完全相同，全綠仍可能不是本人。</li>
+<li>每日挑戰在台灣時間午夜換題，標準與困難各有一題，九十多天內不重複。</li></ul></dialog>
+<dialog id="dSet"><form method="dialog"><button>關閉</button></form><h2>設定</h2>
+<label><input type="checkbox" id="oCalm">減少動畫</label><label><input type="checkbox" id="oEdge">加強格子邊框</label><label><input type="checkbox" id="oCnt">遊戲中顯示剩餘候選人數（提示）</label>
+<h3 style="font-size:24px;margin-top:16px">戰績</h3><div id="st"></div><p style="font-size:14px;color:var(--soft)">進度與戰績只存在這個瀏覽器。</p></dialog>
+<dialog id="dDex"><form method="dialog"><button>關閉</button></form><h2>角色圖鑑</h2><div class="fil"><input id="fq" aria-label="圖鑑搜尋" placeholder="搜尋"><select id="f2" aria-label="命途"></select><select id="f3" aria-label="屬性"></select><select id="f6" aria-label="體型"></select><select id="f7" aria-label="派系"></select></div><p id="fc" style="margin:0 0 8px;font-size:14px"></p><div id="dl"></div></dialog>
+
+<script>
+// 每列：[id, 名稱, 命途, 屬性, 星級, 性別, 體型, 派系, 登場版本, 搜尋別名]。新增角色只要加一列。
+const CHARS=[
+["1001","三月七•存護","存護","冰",4,"女","女青年","星穹列車/無名客/無漏淨子","1.0","三月七•存护 sanyueqi•cunhu syq•ch mar7th march 7th preservation 小三月 冰三月"],
+["1002","丹恆","巡獵","風",4,"男","男青年","星穹列車/無名客","1.0","丹恒 danheng dh danheng 冷面小青龍"],
+["1003","姬子","智識","火",5,"女","成女","星穹列車/無名客","1.0","姬子 jizi jz himeko"],
+["1004","瓦爾特","虛無","虛數",5,"男","成男","星穹列車/無名客","1.0","瓦尔特 waerte wet welt 楊叔 瓦爾特楊"],
+["1005","卡芙卡","虛無","雷",5,"女","成女","星核獵手","1.2","卡芙卡 kafuka kfk kafka 卡媽 媽媽"],
+["1006","銀狼","虛無","量子",5,"女","少女","星核獵手","1.1","银狼 yinlang yl silverwolf 駭客"],
+["1008","阿蘭","毀滅","雷",4,"男","少年","太空站「黑塔」","1.0","阿兰 alan al arlan"],
+["1009","艾絲妲","同諧","火",4,"女","女青年","太空站「黑塔」","1.0","艾丝妲 aisida asd asta"],
+["1013","黑塔","智識","冰",4,"女","少女","太空站「黑塔」/天才俱樂部","1.0","黑塔 heita ht herta"],
+["1014","Saber","毀滅","風",5,"女","女青年","異界（Fate）","3.4","Saber Saber S saber 呆毛 阿爾托莉雅"],
+["1015","Archer","巡獵","量子",5,"男","成男","異界（Fate）","3.4","Archer Archer A archer 紅A 衛宮"],
+["1101","布洛妮婭","同諧","風",5,"女","女青年","貝洛伯格/築城者","1.0","布洛妮娅 buluoniya blny bronya 大鴨鴨 鴨鴨"],
+["1102","希兒","巡獵","量子",5,"女","女青年","貝洛伯格","1.0","希儿 xier xe seele 蝴蝶"],
+["1103","希露瓦","智識","雷",4,"女","成女","貝洛伯格","1.0","希露瓦 xiluwa xlw serval"],
+["1104","傑帕德","存護","冰",5,"男","成男","貝洛伯格/築城者","1.0","杰帕德 jiepade jpd gepard 傑哥 杰哥"],
+["1105","娜塔莎","豐饒","物理",4,"女","成女","貝洛伯格","1.0","娜塔莎 natasha nts natasha"],
+["1106","佩拉","虛無","冰",4,"女","少女","貝洛伯格/築城者","1.0","佩拉 peila pl pela"],
+["1107","克拉拉","毀滅","物理",5,"女","少女","貝洛伯格","1.0","克拉拉 kelala kll clara 史瓦羅 杆哥"],
+["1108","桑博","虛無","風",4,"男","成男","貝洛伯格/假面愚者","1.0","桑博 sangbo sb sampo"],
+["1109","虎克","毀滅","火",4,"女","幼女","貝洛伯格","1.0","虎克 huke hk hook"],
+["1110","玲可","豐饒","量子",4,"女","少女","貝洛伯格/築城者","1.3","玲可 lingke lk lynx"],
+["1111","盧卡","虛無","物理",4,"男","男青年","貝洛伯格","1.2","卢卡 luka lk luka"],
+["1112","托帕&帳帳","巡獵","火",5,"女","女青年","星際和平公司/石心十人","1.4","托帕&账账 tuopa&zhangzhang tp&zz topaz topaz numby 帕姐 豬豬"],
+["1201","青雀","智識","量子",4,"女","少女","仙舟「羅浮」/仙舟聯盟","1.0","青雀 qingque qq qingque 摸魚 牌"],
+["1202","停雲","同諧","雷",4,"女","女青年","仙舟「羅浮」/仙舟聯盟","1.0","停云 tingyun ty tingyun"],
+["1203","羅剎","豐饒","虛數",5,"男","成男","仙舟「羅浮」","1.1","罗刹 luocha lc luocha 棺材 商人"],
+["1204","景元","智識","雷",5,"男","成男","仙舟「羅浮」/仙舟聯盟","1.0","景元 jingyuan jy jingyuan 將軍 神君 閉目將軍"],
+["1205","刃","毀滅","風",5,"男","成男","星核獵手","1.2","刃 ren r blade 應星 刃叔"],
+["1206","素裳","巡獵","物理",4,"女","女青年","仙舟「羅浮」/仙舟聯盟","1.0","素裳 sushang ss sushang"],
+["1207","馭空","同諧","虛數",4,"女","成女","仙舟「羅浮」/仙舟聯盟","1.1","驭空 yukong yk yukong"],
+["1208","符玄","存護","量子",5,"女","少女","仙舟「羅浮」/仙舟聯盟","1.3","符玄 fuxuan fx fuxuan 太卜 符太卜"],
+["1209","彥卿","巡獵","冰",5,"男","少年","仙舟「羅浮」/仙舟聯盟","1.0","彦卿 yanqing yq yanqing"],
+["1210","桂乃芬","虛無","火",4,"女","女青年","仙舟「羅浮」","1.4","桂乃芬 guinaifen gnf guinaifen"],
+["1211","白露","豐饒","雷",5,"女","幼女","仙舟「羅浮」/仙舟聯盟","1.0","白露 bailu bl bailu 龍女 醫生"],
+["1212","鏡流","毀滅","冰",5,"女","女青年","仙舟「羅浮」","1.4","镜流 jingliu jl jingliu"],
+["1213","丹恆•飲月","毀滅","虛數",5,"男","男青年","仙舟「羅浮」/無名客","1.3","丹恒•饮月 danheng•yinyue dh•yy danhengil imbibitor lunae 龍丹 飲月君 龍尊"],
+["1214","雪衣","毀滅","量子",4,"女","女青年","仙舟「羅浮」/仙舟聯盟","1.6","雪衣 xueyi xy xueyi"],
+["1215","寒鴉","同諧","物理",4,"女","成女","仙舟「羅浮」/仙舟聯盟","1.5","寒鸦 hanya hy hanya"],
+["1217","藿藿","豐饒","風",5,"女","少女","仙舟「羅浮」/仙舟聯盟","1.5","藿藿 huohuo hh huohuo 尾巴 判官"],
+["1218","椒丘","虛無","火",5,"男","男青年","仙舟「曜青」/仙舟聯盟","2.4","椒丘 jiaoqiu jq jiaoqiu"],
+["1220","飛霄","巡獵","風",5,"女","成女","仙舟「曜青」/仙舟聯盟","2.5","飞霄 feixiao fx feixiao 大捷將軍 天擊將軍"],
+["1221","雲璃","毀滅","物理",5,"女","少女","仙舟「朱明」/仙舟聯盟","2.4","云璃 yunli yl yunli"],
+["1222","靈砂","豐饒","火",5,"女","女青年","仙舟「羅浮」/仙舟聯盟","2.5","灵砂 lingsha ls lingsha"],
+["1223","貊澤","巡獵","雷",4,"男","成男","仙舟「曜青」/仙舟聯盟","2.5","貊泽 moze mz moze"],
+["1224","三月七•巡獵","巡獵","虛數",4,"女","女青年","星穹列車/無名客/無漏淨子","2.4","三月七•巡猎 sanyueqi•xunlie syq•xl mar7th2 march 7th hunt 小三月 虛數三月 巡三月"],
+["1225","忘歸人","虛無","火",5,"女","女青年","仙舟「羅浮」/仙舟聯盟","2.7","忘归人 wangguiren wgr fugue fugue tingyun 狐狸 停雲"],
+["1301","加拉赫","豐饒","火",4,"男","成男","匹諾康尼/虛構史學家","2.1","加拉赫 jialahe jlh gallagher gallagher"],
+["1302","銀枝","智識","物理",5,"男","成男","純美騎士團","1.5","银枝 yinzhi yz argenti"],
+["1303","阮•梅","同諧","冰",5,"女","女青年","太空站「黑塔」/天才俱樂部","1.6","阮•梅 ruan•mei r•m ruanmei ruan mei 阮梅 梅姐"],
+["1304","砂金","存護","虛數",5,"男","男青年","星際和平公司/石心十人","2.1","砂金 shajin sj aventurine aventurine 卡卡瓦夏 孔雀 賭徒"],
+["1305","真理醫生","巡獵","虛數",5,"男","成男","博識學會","1.6","真理医生 zhenliyisheng zlys drratio dr ratio veritas 拉帝奧 石膏頭"],
+["1306","花火","同諧","量子",5,"女","少女","假面愚者","2.0","花火 huahuo hh sparkle 花花 樂子人"],
+["1307","黑天鵝","虛無","風",5,"女","成女","流光憶庭","2.0","黑天鹅 heitiane hte blackswan black swan"],
+["1308","黃泉","虛無","雷",5,"女","成女","自滅者","2.1","黄泉 huangquan hq acheron 芽衣 雷電"],
+["1309","知更鳥","同諧","物理",5,"女","女青年","匹諾康尼/家族","2.2","知更鸟 zhigengniao zgn robin 鳥姐 歌姬"],
+["1310","流螢","毀滅","火",5,"女","女青年","星核獵手","2.3","流萤 liuying ly sam firefly sam 薩姆 格拉默"],
+["1312","米沙","毀滅","冰",4,"男","少年","匹諾康尼/無名客","2.0","米沙 misha ms misha"],
+["1313","星期日","同諧","虛數",5,"男","男青年","星穹列車/無名客/家族/天外合唱班","2.7","星期日 xingqiri xqr sunday sunday 哥哥 周天哥"],
+["1314","翡翠","智識","量子",5,"女","成女","星際和平公司/石心十人","2.3","翡翠 feicui fc jade"],
+["1315","波提歐","巡獵","物理",5,"男","成男","巡海遊俠","2.2","波提欧 botiou bto boothill 牛仔 寶了個貝"],
+["1317","亂破","智識","虛數",5,"女","女青年","巡海遊俠","2.6","乱破 luanpo lp rappa 忍者"],
+["1321","大理花","虛無","火",5,"女","成女","焚化工","3.8","大丽花 dalihua dlh dahlia the dahlia constance"],
+["1401","大黑塔","智識","冰",5,"女","女青年","太空站「黑塔」/天才俱樂部","3.0","大黑塔 daheita dht theherta the herta 大黑塔女士"],
+["1402","阿格萊雅","記憶","雷",5,"女","成女","翁法羅斯","3.0","阿格莱雅 agelaiya agly aglaea 裁縫 金織"],
+["1403","緹寶","同諧","量子",5,"女","幼女","翁法羅斯","3.1","缇宝 tibao tb tribbie 緹里西庇俄絲 緹安 緹寧"],
+["1404","萬敵","毀滅","虛數",5,"男","成男","翁法羅斯","3.1","万敌 wandi wd mydei 邁德漠斯"],
+["1405","那刻夏","智識","風",5,"男","男青年","翁法羅斯","3.2","那刻夏 nakexia nkx anaxa anaxa anaxagoras 阿那克薩戈拉斯 夏老師"],
+["1406","賽飛兒","虛無","量子",5,"女","女青年","翁法羅斯","3.3","赛飞儿 saifeier sfe cipher 賽法利婭 貓貓"],
+["1407","遐蝶","記憶","量子",5,"女","女青年","翁法羅斯","3.2","遐蝶 xiadie xd castorice 蝶寶 死龍"],
+["1408","白厄","毀滅","物理",5,"男","成男","翁法羅斯","3.4","白厄 baie be phainon 小白 卡厄斯蘭那"],
+["1409","風堇","記憶","風",5,"女","少女","翁法羅斯","3.3","风堇 fengjin fj hyacine 雅辛忒絲 小伊卡"],
+["1410","海瑟音","虛無","物理",5,"女","女青年","翁法羅斯","3.5","海瑟音 haiseyin hsy hysilens"],
+["1412","刻律德菈","同諧","風",5,"女","少女","翁法羅斯","3.5","刻律德菈 kelvdela kldl cerydra 凱撒"],
+["1413","長夜月","記憶","冰",5,"女","女青年","翁法羅斯/無漏淨子","3.6","长夜月 changyeyue cyy evernight evernight 黑三月 三月七"],
+["1414","丹恆•騰荒","存護","物理",5,"男","成男","翁法羅斯/無名客","3.6","丹恒•腾荒 danheng•tenghuang dh•th danhengpt permansor terrae dan heng 岩丹 土丹"],
+["1415","昔漣","記憶","冰",5,"女","女青年","翁法羅斯/無漏淨子","3.7","昔涟 xilian xl cyrene 粉妖精 迷迷"],
+["1501","火花","歡愉","火",5,"女","少女","假面愚者","4.0","火花 huohua hh sparxie 花花 樂子人"],
+["1502","爻光","歡愉","物理",5,"女","女青年","仙舟「玉闕」/仙舟聯盟","4.0","爻光 yaoguang yg yaoguang yao guang"],
+["1503","真珠","歡愉","冰",5,"女","女青年","星際和平公司/石心十人","4.6","真珠 zhenzhu zz pearl"],
+["1504","不死途","巡獵","雷",5,"男","成男","巡海遊俠","4.1","不死途 busitu bst ashveil"],
+["1505","緋英","歡愉","物理",5,"女","女青年","二相樂園","4.2","绯英 feiying fy evanescia evanescia"],
+["1506","銀狼 LV.999","歡愉","虛數",5,"女","少女","星核獵手","4.2","银狼LV.999 yinlangLV.999 ylL silverwolflv999 silver wolf lv999"],
+["1507","千冶•刃","虛無","火",5,"男","成男","星核獵手","4.3","千冶•刃 qianye•ren qy•r mortenaxblade mortenax blade 應星 刃叔"],
+["1508","遠坂凜","智識","量子",5,"女","女青年","異界（Fate）","4.4","远坂凛 yuanbanlin ybl tohsakarin rin tohsaka 凜 遠坂"],
+["1509","吉爾伽美什","毀滅","雷",5,"男","成男","異界（Fate）","4.4","吉尔伽美什 jiergameishen jegms gilgamesh 金閃閃 英雄王 閃閃"],
+["1510","姬子•啟行","智識","火",5,"女","成女","星穹列車/無名客","4.4","姬子•启行 jizi•qixing jz•qx himekonova himeko nova"],
+["1511","星神★阿哈","歡愉","量子",5,"女","成女","銀河/歡愉","4.7","星神★阿哈 xingshen★aha xs★ah nihilux aeon aha nihilux 阿哈 樂子神"],
+["1512","知更鳥•晴歌","記憶","風",5,"女","女青年","匹諾康尼","4.5","知更鸟•晴歌 zhigengniao•qingge zgn•qg robinsummeretto robin summeretto"],
+["1513","砂金•戲浪","歡愉","量子",5,"男","男青年","星際和平公司","4.5","砂金•戏浪 shajin•xilang sj•xl aventurinewaveflair aventurine waveflair"],
+["8001","開拓者•毀滅","毀滅","物理",5,"男女","男青年/星","星穹列車/無名客","1.0","开拓者•毁灭 kaituozhe•huimie ktz•hm trailblazer caelus stelle 主角 星 穹 灰毛 銀河球棒俠 开拓者"],
+["8003","開拓者•存護","存護","火",5,"男女","男青年/星","星穹列車/無名客","1.0","开拓者•存护 kaituozhe•cunhu ktz•ch trailblazer caelus stelle 主角 星 穹 灰毛 銀河球棒俠 开拓者"],
+["8005","開拓者•同諧","同諧","虛數",5,"男女","男青年/星","星穹列車/無名客","2.2","开拓者•同谐 kaituozhe•tongxie ktz•tx trailblazer caelus stelle 主角 星 穹 灰毛 銀河球棒俠 开拓者"],
+["8007","開拓者•記憶","記憶","冰",5,"男女","男青年/星","星穹列車/無名客","3.0","开拓者•记忆 kaituozhe•jiyi ktz•jy trailblazer caelus stelle 主角 星 穹 灰毛 銀河球棒俠 开拓者"],
+["8009","開拓者•歡愉","歡愉","雷",5,"男女","男青年/星","星穹列車/無名客","4.2","开拓者•欢愉 kaituozhe•huanyu ktz•hy trailblazer caelus stelle 主角 星 穹 灰毛 銀河球棒俠 开拓者"]
+];
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const LAB=['命途','屬性','星級','性別','體型','派系'],COL=[2,3,4,5,6,7];
+const by=Object.fromEntries(CHARS.map(c=>[c[0],c]));
+const AGE={成男:4,成女:4,男青年:3,女青年:3,星:3,少年:2,少女:2,幼女:1};
+const POOL={all:()=>1,'5s':c=>c[4]===5,old:c=>+c[8]<3,new:c=>+c[8]>=3};
+const parts=(c,k)=>k===5?[...c[5]]:String(c[k]).split('/');
+const show=(c,k)=>k===4?c[4]+' 星':parts(c,k).join(k===7?'、':'／');
+
+// 比對：2 綠、1 黃、0 灰
+const cmp=(g,a,k)=>{
+  if(g[k]===a[k])return 2;
+  if(k<5)return 0;
+  const x=parts(g,k),y=parts(a,k);
+  if(x.some(v=>y.includes(v)))return 1;
+  return k===6&&x.some(v=>y.some(w=>AGE[v]===AGE[w]))?1:0;
+};
+const fb=(g,a)=>COL.map(k=>cmp(g,a,k)).join('');
+
+// 每日題目：以固定種子洗牌，一輪內不重複
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const today=()=>Math.floor((Date.now()+288e5)/864e5),DAY0=20808;
+const dailyAns=(day,d)=>{const n=CHARS.length,i=day-DAY0,r=rng(Math.floor(i/n)*7919+ +d*104729),a=CHARS.map(c=>c[0]);for(let j=n-1;j>0;j--){const m=Math.floor(r()*(j+1));[a[j],a[m]]=[a[m],a[j]]}return a[((i%n)+n)%n]};
+
+let S={mode:'D',diff:'8',pool:'all',daily:{},inf:null,opt:{},stat:{n:0,w:0,s:0,b:0}};
+const merge=o=>{if(o&&typeof o==='object')S={...S,...o}};
+try{merge(JSON.parse(localStorage.getItem('tieyiba.v1')))}catch{}
+const save=()=>{try{localStorage.setItem('tieyiba.v1',JSON.stringify(S))}catch{}};
+let day=today(),G,msg='',fresh=false,armed=false;
+
+const newInf=()=>{const c=CHARS.filter(POOL[S.pool]);let a;do a=c[Math.floor(Math.random()*c.length)][0];while(S.inf&&a===S.inf.a);S.inf={a,d:S.diff,p:S.pool,g:[],end:''}};
+const load=()=>{
+  if(S.mode==='D'){const k=day+'-'+S.diff;for(const x in S.daily)if(parseInt(x)<day-1)delete S.daily[x];G=S.daily[k]??={a:dailyAns(day,S.diff),d:S.diff,p:'all',g:[],end:''}}
+  else{if(!S.inf||!by[S.inf.a])newInf();G=S.inf;S.diff=G.d;S.pool=G.p}
+  msg='';fresh=false;armed=false;$('q').value='';closeSug();render();save();
+};
+const finish=e=>{G.end=e;const t=S.stat;t.n++;if(e==='win'){t.w++;t.s++;t.b=Math.max(t.b,t.s)}else t.s=0};
+const guess=id=>{
+  if(G.end||G.g.includes(id)||!by[id])return;
+  if(S.mode==='D'&&day!==today()){day=today();load();msg='已換到新的一天，題目更新了。';render();return}
+  G.g.push(id);const f=fb(by[id],by[G.a]);msg='';
+  if(id===G.a)finish('win');else{if(f==='222222')msg='六項全部符合，但不是本人！還有另一位條件相同的乘客。';if(G.g.length>=+G.d)finish('lose')}
+  fresh=true;armed=false;$('q').value='';closeSug();render();save();
+  if(G.end)$('res').scrollIntoView({block:'nearest'});
+};
+const remain=n=>{const a=by[G.a];return CHARS.filter(POOL[G.p]).filter(c=>G.g.slice(0,n).every(i=>i!==c[0]&&fb(by[i],c)===fb(by[i],a)||i===c[0]&&i===G.a)).length};
+
+const cells=(c,a)=>COL.map((k,i)=>{const r=cmp(c,a,k);return `<div class="cell ${['miss','part','hit'][r]}" style="--n:${i}"><small>${LAB[i]}</small>${esc(show(c,k))}<i aria-label="${['不符合','部分符合','符合'][r]}">${'×≈✓'[r]}</i></div>`}).join('');
+function render(){
+  const a=by[G.a],inf=S.mode==='I',busy=inf&&G.g.length&&!G.end;
+  $('mD').setAttribute('aria-pressed',!inf);$('mI').setAttribute('aria-pressed',inf);
+  $('diff').value=S.diff;$('pool').value=inf?S.pool:'all';$('diff').disabled=busy;$('pool').disabled=!inf||busy;
+  $('quit').disabled=!!G.end;$('quit').textContent=armed?'再按一次確定放棄':'放棄';$('q').disabled=!!G.end;
+  $('left').textContent=G.end?'':`剩 ${G.d-G.g.length} 次`+(S.opt.cnt?`・候選 ${remain(G.g.length)} 人`:'');
+  $('msg').textContent=msg;
+  document.body.classList.toggle('calm',!!S.opt.calm);document.body.classList.toggle('edge',!!S.opt.edge);
+  const known=COL.map((k,i)=>{const ok=G.end||G.g.some(g=>cmp(by[g],a,k)===2);return `<div class="cell ${ok?'':'un'}"><small>${LAB[i]}</small>${ok?esc(show(a,k)):'？'}</div>`}).join('');
+  $('board').innerHTML=`<div class="row head"><div>角色</div>${LAB.map(l=>`<div>${l}</div>`).join('')}</div><div class="row goal"><div class="who">${G.end?esc(a[1]):'神秘乘客'}</div>${known}</div>`+
+    G.g.map((g,i)=>`<div class="row ${fresh&&i===G.g.length-1?'new':''}"><div class="who">${esc(by[g][1])}</div>${cells(by[g],a)}</div>`).reverse().join('');
+  $('res').hidden=!G.end;
+  if(G.end){
+    const tot=CHARS.filter(POOL[G.p]).length;
+    $('res').innerHTML=`<h2>${G.end==='win'?'認出來了，是':'列車到站，答案是'}${esc(a[1])}</h2><p>${G.end==='win'?`用了 ${G.g.length} 次。`:G.end==='quit'?'這局已放棄。':'次數用完了。'}${inf?'':'明天午夜換新題，也可以先玩無限模式。'}</p><div class="bar"><button class="go" id="again">${inf?'再來一局':'玩無限模式'}</button><button id="copy">複製成績</button></div>`+
+      (G.g.length?`<ol id="why"><li>推理過程：每次猜完還剩多少候選</li>${G.g.map((g,i)=>{const r=remain(i+1);return `<li><b>${esc(by[g][1])}</b><span><s style="width:${r/tot*100}%"></s></span><em>剩 ${r} 人</em></li>`}).join('')}</ol>`:'');
+    $('again').onclick=()=>{if(inf)newInf();else S.mode='I';load();if(S.mode==='I'&&G.end){newInf();load()}$('q').focus()};
+    $('copy').onclick=async e=>{const b=e.currentTarget,t=`星際躍遷猜猜樂 ${inf?'無限模式':'每日 #'+(day-DAY0+1)} ${G.d==='8'?'標準':'困難'} ${G.end==='win'?G.g.length:'X'}/${G.d}\n`+G.g.map(g=>[...fb(by[g],a)].map(x=>['⬛','🟨','🟩'][x]).join('')).join('\n');try{await navigator.clipboard.writeText(t);b.textContent='已複製'}catch{b.textContent='瀏覽器不允許複製'}};
+  }
+}
+
+// 搜尋
+const nz=s=>s.toLowerCase().replace(/[\s•·・.&]/g,'');
+const IDX=CHARS.map(c=>({c,k:[c[1],...c[9].split(' ')].map(nz),all:nz(c[1]+c[9])}));
+const search=q=>{q=nz(q);if(!q)return[];return IDX.map(o=>({c:o.c,r:o.k.some(x=>x===q)?0:o.k[0].startsWith(q)?1:o.k.some(x=>x.startsWith(q))?2:o.k.some(x=>x.includes(q))?3:q.length>3&&o.all.includes(q)?4:9})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r).map(o=>o.c)};
+let list=[],cur=0;
+function closeSug(){$('sug').hidden=true;$('q').setAttribute('aria-expanded',false);$('q').removeAttribute('aria-activedescendant')}
+const drawSug=()=>{
+  const q=$('q').value;if(!nz(q)||G.end)return closeSug();
+  list=search(q).filter(c=>!G.g.includes(c[0]));
+  $('sug').innerHTML=list.map((c,i)=>`<li role="option" id="o${i}" data-id="${c[0]}" aria-selected="${i===cur}">${esc(c[1])}</li>`).join('')||'<li>找不到可猜的角色，或已經猜過了</li>';
+  $('sug').hidden=false;$('q').setAttribute('aria-expanded',true);
+  if(list.length){$('q').setAttribute('aria-activedescendant','o'+cur);$('o'+cur)?.scrollIntoView({block:'nearest'})}
+};
+$('q').oninput=()=>{cur=0;drawSug()};$('q').onfocus=drawSug;$('q').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('q'))closeSug()},150);
+$('q').onkeydown=e=>{
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==='Escape')return closeSug();
+  if($('sug').hidden||!list.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cur=(cur+(e.key==='ArrowDown'?1:-1)+list.length)%list.length;drawSug()}
+  if(e.key==='Enter'){e.preventDefault();guess(list[cur][0])}
+};
+$('sug').onpointerdown=e=>e.preventDefault();
+$('sug').onclick=e=>{const l=e.target.closest('[data-id]');if(l)guess(l.dataset.id)};
+
+// 模式與選項
+$('mD').onclick=()=>{S.mode='D';day=today();load()};$('mI').onclick=()=>{S.mode='I';load()};
+$('diff').onchange=e=>{S.diff=e.target.value;if(S.mode==='I')newInf();load()};
+$('pool').onchange=e=>{S.pool=e.target.value;newInf();load()};
+$('quit').onclick=()=>{if(!armed){armed=true;render();return}finish('quit');armed=false;fresh=false;render();save()};
+for(const [b,d] of[['bHow','dHow'],['bSet','dSet'],['bDex','dDex']]){$(b).onclick=()=>{if(d==='dSet')stats();if(d==='dDex')dex();$(d).showModal()};$(d).onclick=e=>{if(e.target===$(d))$(d).close()}}
+for(const [i,k] of[['oCalm','calm'],['oEdge','edge'],['oCnt','cnt']]){$(i).checked=!!S.opt[k];$(i).onchange=e=>{S.opt[k]=e.target.checked;fresh=false;render();save()}}
+const stats=()=>{const t=S.stat;$('st').innerHTML=[['場次',t.n],['勝率',t.n?Math.round(t.w/t.n*100)+'%':'–'],['連勝',t.s],['最佳連勝',t.b]].map(([l,v])=>`<div><b class="d">${v}</b>${l}</div>`).join('')};
+
+// 圖鑑
+for(const [k,l] of[[2,'命途'],[3,'屬性'],[6,'體型'],[7,'派系']]){$('f'+k).innerHTML=`<option value="">全部${l}</option>`+[...new Set(CHARS.flatMap(c=>parts(c,k)))].map(v=>`<option>${v}</option>`).join('');$('f'+k).onchange=()=>dex()}
+$('fq').oninput=()=>dex();
+const dex=()=>{
+  const q=$('fq').value,L=(nz(q)?search(q):CHARS).filter(c=>[2,3,6,7].every(k=>!$('f'+k).value||parts(c,k).includes($('f'+k).value)));
+  $('fc').textContent=`${L.length} 位。點選可直接帶入搜尋欄。`;
+  $('dl').innerHTML=L.map(c=>`<button data-n="${esc(c[1])}"><b>${esc(c[1])}</b><span>${COL.map(k=>esc(show(c,k))).join('・')}・${c[8]} 版</span></button>`).join('');
+};
+$('dl').onclick=e=>{const b=e.target.closest('button');if(!b||G.end)return;$('dDex').close();$('q').value=b.dataset.n;$('q').focus();cur=0;drawSug()};
+
+// 夜空與列車
+{const r=rng(42);let s='';
+for(let i=0;i<110;i++)s+=`<circle class="${i%3?'':'tw'} ${i%2?'t2':''}" cx="${(r()*1200).toFixed()}" cy="${(r()*330).toFixed()}" r="${(r()*1.7+.5).toFixed(1)}" fill="${i%7?'#dedcff':'#ffd3d9'}"/>`;
+s+='<g transform="rotate(-16 960 130)"><circle cx="960" cy="130" r="74" fill="#7c78d8"/><path d="M890 108a74 74 0 0 1 142 4q-70 22-142-4M888 150q80 26 144-2a74 74 0 0 1-22 38q-54 16-100 0a74 74 0 0 1-22-36" fill="#9c98ee"/><path d="M886 132c-70 18-78 34 74 34s146-18 74-36" fill="none" stroke="#f0a3b0" stroke-width="9" stroke-linecap="round"/></g>';
+s+='<circle cx="760" cy="1560" r="1262" fill="#191744"/><circle cx="760" cy="1560" r="1262" fill="none" stroke="#8f8bd6" stroke-width="5"/><circle cx="760" cy="1560" r="1246" fill="none" stroke="#4b4795" stroke-width="18" stroke-dasharray="7 17"/>';
+const wh=x=>`<circle cx="${x}" cy="290" r="8" fill="#191744" stroke="#cfcdf2" stroke-width="3"/>`;
+const car=(a,b)=>`<g transform="rotate(${a} 760 1560)">${b}${wh(722)}${wh(744)}${wh(778)}${wh(800)}</g>`;
+const win=[0,1,2,3].map(i=>`<rect x="${715+i*24}" y="244" width="17" height="19" rx="4" fill="#ffe9b8"/>`).join('');
+const coach=`<rect x="704" y="230" width="112" height="56" rx="9" fill="#e8384f"/><rect x="704" y="270" width="112" height="7" fill="#fff"/><rect x="712" y="224" width="96" height="8" rx="4" fill="#a91f38"/>${win}<rect x="816" y="272" width="14" height="6" fill="#cfcdf2"/>`;
+const loco=`<path d="M704 230h66c34 0 58 24 66 56H704z" fill="#e8384f"/><path d="M704 270h127l3 7H704z" fill="#fff"/><path d="M774 240c18 2 32 12 40 24h-40z" fill="#ffe9b8"/><rect x="715" y="244" width="17" height="19" rx="4" fill="#ffe9b8"/><rect x="739" y="244" width="17" height="19" rx="4" fill="#ffe9b8"/><rect x="712" y="224" width="58" height="8" rx="4" fill="#a91f38"/><path d="M838 270l120-4v30z" fill="#ffe9b8" opacity=".28"/>`;
+s+=`<g id="train">${[-19,-13.4,-7.8,-2.2,3.4].map(a=>car(a,coach)).join('')}${car(9,loco)}</g>`;
+$('sky').innerHTML=s}
+
+$('n').textContent=CHARS.length;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mode==='D'&&day!==today()&&(G.end||!G.g.length)){day=today();load()}});
+const start=d=>{merge(d);load()},hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
